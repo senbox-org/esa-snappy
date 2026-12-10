@@ -5,18 +5,16 @@ import eu.esa.snap.snappy.SnappyConstants;
 import org.esa.snap.core.gpf.GPF;
 import org.esa.snap.core.gpf.OperatorSpi;
 import org.esa.snap.core.gpf.OperatorSpiRegistry;
-import eu.esa.snap.snappy.PyBridge;
 import org.esa.snap.runtime.Config;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import java.io.File;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -29,9 +27,9 @@ public class PyOperatorSpiTest {
 
     @BeforeClass
     public static void init() {
-        File file = PyOperatorTest.getResourceFile("/");
-        assertTrue(file.isDirectory());
-        Config.instance().preferences().put(SnappyConstants.PYTHON_EXTRA_PATHS_PROPERTY, file.getPath());
+        final Path file = PyOperatorTest.getResourceFile("/");
+        assertTrue(Files.isDirectory(file));
+        Config.instance().preferences().put(SnappyConstants.PYTHON_EXTRA_PATHS_PROPERTY, file.toString());
     }
 
     /*
@@ -55,22 +53,14 @@ public class PyOperatorSpiTest {
 
         assumeTrue("Runs only on windows", System.getProperty("os.name").contains("Win"));
 
-        File file1 = new File("C:\\Program Files (x86)");
-        URI uri1 = file1.toURI();
-        assertEquals("file:/C:/Program%20Files%20(x86)/", uri1.toString());
-
-        Path file2 = Paths.get("C:\\Program Files (x86)");
-        URI uri2 = file2.toUri();
-        assertEquals("file:///C:/Program%20Files%20(x86)/", uri2.toString());
-
-        // What the heck is this???
-        assertEquals(uri1, uri2);
-        assertNotEquals(uri1.toString(), uri2.toString());
+        final Path file1 = Path.of("C:\\Program Files (x86)");
+        URI uri1 = file1.toUri();
+        assertEquals("file:///C:/Program%20Files%20(x86)/", uri1.toString());
 
         Path path1 = Paths.get(uri1);
         assertEquals("C:\\Program Files (x86)", path1.toString());
 
-        Path path2 = Paths.get(URI.create(file2.toUri().toString()));
+        Path path2 = Paths.get(URI.create(file1.toUri().toString()));
         assertEquals("C:\\Program Files (x86)", path2.toString());
         assertEquals(path1, path2);
     }

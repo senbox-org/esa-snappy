@@ -1,6 +1,7 @@
 package eu.esa.snap.main;
 
 
+import com.bc.ceres.core.runtime.internal.IOHelper;
 import eu.esa.snap.snappy.SnappyConstants;
 import org.esa.snap.core.util.SystemUtils;
 import org.esa.snap.core.util.io.TreeDeleter;
@@ -8,7 +9,6 @@ import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,7 +31,7 @@ public class EsaSnappyConfiguratorTest {
         snappyPropertiesFilePath = null;
         esaSnappyPath = null;
         snappyCustomPath = null;
-        final Path snapApplicationPath = SystemUtils.getApplicationDataDir(true).toPath();
+        final Path snapApplicationPath = SystemUtils.getApplicationDataDir(true);
         snapPythonPath = snapApplicationPath.resolve(SnappyConstants.SNAP_PYTHON_DIRNAME);
     }
 
@@ -43,19 +43,16 @@ public class EsaSnappyConfiguratorTest {
         final String pythonExec = System.getProperty("os.name").startsWith("Windows") ? "python.exe" : "python";
         final String pythonExecPath = getPythonExecPath(pythonExec);
 
-        final String snappyCustomDirName = System.getProperty("java.io.tmpdir") + File.separator + "snap-python-TEST";
+        final String snappyCustomDirName = IOHelper.createATempDir("snap-python-TEST").toString();
         snappyCustomPath = Paths.get(snappyCustomDirName);
-        if (!Files.isDirectory(snappyCustomPath)) {
-            final File filePath = new File(snappyCustomDirName);
-            filePath.mkdir();
-        }
+        Files.createDirectory(snappyCustomPath);
 
 //        SnapArgsProcessor.processPython(new String[]{pythonExecPath, snappyCustomDirName});
         EsaSnappyConfigurator.main(pythonExecPath, snappyCustomDirName);
         assertTrue(Files.isDirectory(snappyCustomPath));
-        snappyPropertiesFilePath = Paths.get(snapPythonPath + File.separator + SnappyConstants.SNAPPY_PROPERTIES_NAME);
+        snappyPropertiesFilePath = snapPythonPath .resolve(SnappyConstants.SNAPPY_PROPERTIES_NAME);
         assertTrue(Files.isRegularFile(snappyPropertiesFilePath));
-        assertTrue(Files.isDirectory(Paths.get(snappyCustomPath + File.separator + SnappyConstants.SNAPPY_NAME)));
+        assertTrue(Files.isDirectory(snappyCustomPath.resolve(SnappyConstants.SNAPPY_NAME)));
     }
 
     @Test
@@ -69,14 +66,14 @@ public class EsaSnappyConfiguratorTest {
 //        SnapArgsProcessor.processPython(new String[]{pythonExecPath});
         EsaSnappyConfigurator.main(pythonExecPath);
         assertTrue(Files.isDirectory(snapPythonPath));
-        snappyPropertiesFilePath = Paths.get(snapPythonPath + File.separator + SnappyConstants.SNAPPY_PROPERTIES_NAME);
+        snappyPropertiesFilePath = snapPythonPath .resolve(SnappyConstants.SNAPPY_PROPERTIES_NAME);
         assertTrue(Files.isRegularFile(snappyPropertiesFilePath));
-        esaSnappyPath = Paths.get(snapPythonPath + File.separator + SnappyConstants.SNAPPY_NAME);
+        esaSnappyPath = snapPythonPath.resolve(SnappyConstants.SNAPPY_NAME);
         assertTrue(Files.isDirectory(esaSnappyPath));
     }
 
     private static String getPythonExecPath(String pythonExec) {
-        final String pythonExecPath = System.getenv("PYTHONHOME") + File.separator + pythonExec;
+        final String pythonExecPath = System.getenv("PYTHONHOME") + IOHelper.SEPARATOR + pythonExec;
         try {
             Runtime.getRuntime().exec(pythonExecPath + " --version");
         } catch (Exception e) {

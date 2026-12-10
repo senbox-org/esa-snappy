@@ -1,6 +1,8 @@
 package eu.esa.snap.snappy.gpf;
 
 
+import com.bc.ceres.core.runtime.internal.IOHelper;
+import com.bc.ceres.core.runtime.internal.UrlHelper;
 import eu.esa.snap.snappy.SnappyConstants;
 import org.esa.snap.core.dataio.ProductIO;
 import org.esa.snap.core.datamodel.Product;
@@ -13,9 +15,7 @@ import org.esa.snap.runtime.Config;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import java.io.File;
 import java.io.IOException;
-import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,8 +33,8 @@ public class PyOperatorTest {
 
     @BeforeClass
     public static void init() {
-        File moduleDir = PyOperatorTest.getResourceFile("/");
-        assertTrue(moduleDir.isDirectory());
+        final Path moduleDir = PyOperatorTest.getResourceFile("/");
+        assertTrue(Files.isDirectory(moduleDir));
 
         // e.g. use -Dsnap.pythonExecutable=C:/Python34/python.exe
         String pythonExe = Config.instance().preferences().get(SnappyConstants.PYTHON_EXECUTABLE_PROPERTY, null);
@@ -43,7 +43,7 @@ public class PyOperatorTest {
                    pythonExe != null);
 
         Config.instance().preferences().put(SnappyConstants.FORCE_PYTHON_CONFIG_PROPERTY, "false");
-        Config.instance().preferences().put(SnappyConstants.PYTHON_MODULE_DIR_PROPERTY, moduleDir.getPath());
+        Config.instance().preferences().put(SnappyConstants.PYTHON_MODULE_DIR_PROPERTY, moduleDir.toString());
 
         PyOperatorSpiTest.init();
     }
@@ -85,8 +85,8 @@ public class PyOperatorTest {
     @Test
     public void testPythonOperatorInstantiationAndInvocation() throws Exception {
 
-        File moduleDir = PyOperatorTest.getResourceFile("/snappy_ndvi_op");
-        assertTrue(moduleDir.isDirectory());
+        final Path moduleDir = PyOperatorTest.getResourceFile("/snappy_ndvi_op");
+        assertTrue(Files.isDirectory(moduleDir));
 
         Product source = new Product("N", "T", 100, 100);
         source.addBand("radiance_7", "120.0");  // upper wavelength
@@ -99,7 +99,7 @@ public class PyOperatorTest {
         PyOperator operator = new PyOperator();
         operator.setSpi(spi);
         operator.setParameterDefaultValues();
-        operator.setPythonModulePath(moduleDir.getPath());
+        operator.setPythonModulePath(moduleDir.toString());
         operator.setPythonModuleName("ndvi_op");
         operator.setPythonClassName("NdviOp");
         operator.setParameter("lowerName", "radiance_13");
@@ -123,17 +123,17 @@ public class PyOperatorTest {
         operatorSpiRegistry.addOperatorSpi(new PyOperatorSpi(descriptor));
 
         Product product = null;
-        final File targetFile = File.createTempFile("dummy_py_op_output", ".dim");
+        final Path targetFile = IOHelper.createTempFile("dummy_py_op_output", ".dim");
         try {
 
-            File graphFile = getResourceFile("/snappy_dummy_op/dummy_py_op_graph.xml");
+            final Path graphFile = getResourceFile("/snappy_dummy_op/dummy_py_op_graph.xml");
 
-            GPT.main(graphFile.getAbsolutePath(),
+            GPT.main(graphFile.toAbsolutePath().toString(),
                      "-e",
-                     "-t", targetFile.getAbsolutePath(),
+                     "-t", targetFile.toAbsolutePath().toString(),
                      "-Sinput=" + getResourceFile("/esa_snappy/esa_snappy/testdata/MER_FRS_L1B_SUBSET.dim"));
 
-            assertTrue(targetFile.exists());
+            assertTrue(Files.exists(targetFile));
 
             product = ProductIO.readProduct(targetFile);
             assertEquals(4, product.getNumBands());
@@ -153,17 +153,17 @@ public class PyOperatorTest {
             if (product != null) {
                 product.dispose();
             }
-            final String dataDir = targetFile.getAbsolutePath().replace(".dim", ".data");
+            final String dataDir = targetFile.toAbsolutePath().toString().replace(".dim", ".data");
             TreeDeleter.deleteDir(Paths.get(dataDir));
-            targetFile.delete();
+            Files.delete(targetFile);
         }
 
 
     }
 
-    public static File getResourceFile(String name) {
+    public static Path getResourceFile(String name) {
         URL resource = PyOperator.class.getResource(name);
         assertNotNull("missing resource '" + name + "'", resource);
-        return new File(URI.create(resource.toString()));
+        return UrlHelper.urlToFile(resource);
     }
 }

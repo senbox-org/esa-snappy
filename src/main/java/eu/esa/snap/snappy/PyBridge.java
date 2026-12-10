@@ -75,7 +75,7 @@ public class PyBridge {
 
     static {
         MODULE_CODE_BASE_PATH = findModuleCodeBasePath();
-        PYTHON_CONFIG_DIR = SystemUtils.getApplicationDataDir(true).toPath().resolve(SNAP_PYTHON_DIRNAME);
+        PYTHON_CONFIG_DIR = SystemUtils.getApplicationDataDir(true).resolve(SNAP_PYTHON_DIRNAME);
     }
 
     /**
@@ -204,7 +204,7 @@ public class PyBridge {
         command.add(pythonExecutable.toString());
         command.add(Paths.get(".", SNAPPYUTIL_PY_FILENAME).toString());
         command.add("--snap_home");
-        command.add(SystemUtils.getApplicationHomeDir().getPath());
+        command.add(SystemUtils.getApplicationHomeDir().toString());
         command.add("--java_module");
         command.add(stripJarScheme());
         command.add("--force");
