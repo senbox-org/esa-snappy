@@ -9,15 +9,13 @@ import org.esa.snap.core.gpf.OperatorSpi;
 import org.esa.snap.core.gpf.descriptor.DefaultOperatorDescriptor;
 import org.esa.snap.core.gpf.descriptor.OperatorDescriptor;
 import org.esa.snap.core.util.ServiceFinder;
-import org.esa.snap.core.util.io.FileUtils;
 
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.esa.snap.core.util.SystemUtils.*;
+import static org.esa.snap.core.util.SystemUtils.LOG;
 
 /**
  * The service provider interface (SPI) for the SNAP Python operator.
@@ -81,7 +79,6 @@ public class PyOperatorSpi extends OperatorSpi {
         }
 
         DefaultOperatorDescriptor operatorDescriptor = createOperatorDescriptor(pythonInfoXmlFile, pythonModuleName);
-        File pythonModuleRootFile = FileUtils.toFile(pythonModuleRoot);
 
         PyOperatorSpi operatorSpi = new PyOperatorSpi(operatorDescriptor) {
 
@@ -90,7 +87,7 @@ public class PyOperatorSpi extends OperatorSpi {
                 PyOperator pyOperator = (PyOperator) super.createOperator();
 
                 pyOperator.setParameterDefaultValues();
-                pyOperator.setPythonModulePath(pythonModuleRootFile.getPath());
+                pyOperator.setPythonModulePath(pythonModuleRoot.toString());
                 pyOperator.setPythonModuleName(pythonModuleName);
                 pyOperator.setPythonClassName(pythonClassName);
                 return pyOperator;
@@ -100,7 +97,7 @@ public class PyOperatorSpi extends OperatorSpi {
         String operatorName = operatorDescriptor.getAlias() != null ? operatorDescriptor.getAlias() : operatorDescriptor.getName();
         GPF.getDefaultInstance().getOperatorSpiRegistry().addOperatorSpi(operatorName, operatorSpi);
         LOG.info(String.format("Python operator '%s' registered (Python module: '%s', class: '%s', root: '%s')",
-                               operatorName, pythonModuleName, pythonClassName, pythonModuleRootFile));
+                               operatorName, pythonModuleName, pythonClassName, pythonModuleRoot));
         return true;
     }
 

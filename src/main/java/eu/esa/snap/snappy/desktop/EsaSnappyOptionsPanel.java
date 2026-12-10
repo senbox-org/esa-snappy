@@ -21,9 +21,8 @@ package eu.esa.snap.snappy.desktop;
 import org.esa.snap.runtime.Config;
 
 import javax.swing.*;
-import javax.swing.border.TitledBorder;
 import java.awt.*;
-import java.io.File;
+import java.nio.file.Path;
 import java.util.prefs.Preferences;
 
 final class EsaSnappyOptionsPanel extends javax.swing.JPanel {
@@ -119,8 +118,8 @@ final class EsaSnappyOptionsPanel extends javax.swing.JPanel {
         fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         int returnValue = fileChooser.showOpenDialog(this);
         if (returnValue == JFileChooser.APPROVE_OPTION) {
-            File selectedDir = fileChooser.getSelectedFile();
-            pythonPathTextField.setText(selectedDir.getAbsolutePath());
+            final Path selectedDir = fileChooser.getSelectedFile().toPath();
+            pythonPathTextField.setText(selectedDir.toAbsolutePath().toString());
             pythonPathTextField.setForeground(Color.BLACK);
             controller.changed();
         }

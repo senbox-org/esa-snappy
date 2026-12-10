@@ -1,20 +1,25 @@
 package eu.esa.snap.snappy;
 
-import org.apache.commons.io.FileUtils;
+import com.bc.ceres.core.runtime.internal.IOHelper;
 import org.netbeans.spi.sendopts.Arg;
 import org.netbeans.spi.sendopts.ArgsProcessor;
 import org.netbeans.spi.sendopts.Description;
 import org.netbeans.spi.sendopts.Env;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+
 /**
  * EsaSnappy command-line arguments:
  * <ul>
@@ -61,16 +66,16 @@ public class EsaSnappyArgsProcessor implements ArgsProcessor {
                     final Path sitePackagesPath = getPythonSitePackagesPath(args[0]);
                     if (sitePackagesPath != null) {
                         // We need to check if esa_snappy package has been installed from PyPi before:
-                        final File esaSnappyPackageDir =
-                                new File(sitePackagesPath.toFile().getAbsolutePath() + File.separator + "esa_snappy");
+                        final Path esaSnappyPackageDir =
+                                sitePackagesPath.toAbsolutePath().resolve("esa_snappy");
                         // todo: improve: check for mandatory content in esa_snappy dir
-                        if (esaSnappyPackageDir.exists()) {
+                        if (Files.exists(esaSnappyPackageDir)) {
                             System.out.printf("Found esa_snappy installed in '%s'%n", sitePackagesPath);
                             System.out.println("Starting configuration...");
                             configurator.setPythonModuleInstallDir(sitePackagesPath);
                         } else {
                             throw new IllegalArgumentException("\nError: esa_snappy package '" +
-                                    esaSnappyPackageDir.getAbsolutePath() +
+                                    esaSnappyPackageDir.toAbsolutePath() +
                                     "' does not exist.\n Maybe it was not yet installed from PyPi?");
                         }
                     } else {
@@ -132,10 +137,10 @@ public class EsaSnappyArgsProcessor implements ArgsProcessor {
             // so we must read from an input stream and copy into a temp file (we need a Python file!):
             InputStream in = Objects.requireNonNull(EsaSnappyArgsProcessor.class.
                     getResourceAsStream("get_site_packages_dir.py"));
-            File tempFile;
+            Path tempFile;
             try {
-                tempFile = Files.createTempFile("", ".py").toFile();
-                FileUtils.copyInputStreamToFile(in, tempFile);
+                tempFile = IOHelper.createTempFile("", ".py");
+                Files.copy(in,  tempFile, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
                 throw new RuntimeException("Cannot determine Python site-packages path: " + e.getMessage());
             }
@@ -143,7 +148,7 @@ public class EsaSnappyArgsProcessor implements ArgsProcessor {
             commands = new String[]{
                     pathToPythonExec,
                     "-u",
-                    tempFile.getAbsolutePath(),
+                    tempFile.toAbsolutePath().toString(),
                     "print_site_packages_dir"
             };
 
@@ -182,18 +187,18 @@ public class EsaSnappyArgsProcessor implements ArgsProcessor {
 
     private static void setPythonModuleInstallDirForConfig(String installDir, Configurator configurator) {
         final Path installPath = Paths.get(installDir);
-        if (installPath.toFile().exists()) {
+        if (Files.exists(installPath)) {
             configurator.setPythonModuleInstallDir(installPath);
 
-            final File esaSnappyInstallDir = new File(installDir + File.separator + "esa_snappy");
+            final Path esaSnappyInstallDir = installPath.resolve("esa_snappy");
             // todo: improve: check for mandatory content in esa_snappy dir
-            if (esaSnappyInstallDir.exists()) {
+            if (Files.exists(esaSnappyInstallDir)) {
                 System.out.printf("Found esa_snappy installed in '%s'%n", installDir);
                 System.out.println("Starting configuration...");
                 configurator.setPythonModuleInstallDir(installPath);
             } else {
                 throw new IllegalArgumentException("\nError: esa_snappy package '" +
-                        esaSnappyInstallDir.getAbsolutePath() +
+                        esaSnappyInstallDir.toAbsolutePath() +
                         "' does not exist.\n Maybe it was not yet installed from PyPi?");
             }
 
@@ -204,7 +209,7 @@ public class EsaSnappyArgsProcessor implements ArgsProcessor {
     }
 
     private static void setPythonExecForConfig(String[] args, Configurator configurator) {
-        if (Paths.get(args[0]).toFile().exists()) {
+        if (Files.exists(Paths.get(args[0]))) {
             configurator.setPythonExecutable(Paths.get(args[0]));
         } else {
             throw new IllegalArgumentException("Python executable '" + args[0] + "' does not exist.");
